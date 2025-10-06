@@ -1,0 +1,46 @@
+# ---- Python / FastAPI
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg-info/
+.eggs/
+.build/
+dist/
+pip-wheel-metadata/
+*.coverage
+.coverage*
+.pytest_cache/
+.mypy_cache/
+.pyrightcache/
+.pyre/
+.pyre_configuration.local
+.python-version
+
+# ---- Virtual env
+.venv/
+venv/
+env/
+
+# ---- Logs / temp
+*.log
+*.tmp
+*.swp
+*.swo
+
+# ---- OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+
+# ---- Secrets / Env
+.env
+.env.*
+*.key
+*.pem
+.cache/
+
+

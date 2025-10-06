@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="sq">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>UniFAQ – Multi-Agent Demo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-900">
+  <div class="max-w-3xl mx-auto p-6">
+    <header class="mb-6">
+      <h1 class="text-2xl font-bold">UniFAQ – Multi-Agent Demo</h1>
+      <p class="text-sm text-gray-600">Shkruaj pyetjen dhe zgjidh framework-un. Output-i formatohet si <em>Answer / Source / Latency</em>.</p>
+    </header>
+
+    <!-- Controls -->
+    <div class="grid gap-3 md:grid-cols-3 mb-3">
+      <select id="framework" class="border rounded-xl p-3 bg-white">
+        <option value="autogen" selected>AutoGen</option>
+        <option value="langgraph">LangGraph</option>
+        <option value="crewai">CrewAI</option>
+      </select>
+      <input id="q" class="border rounded-xl p-3 md:col-span-2 bg-white" placeholder="p.sh. Sa ECTS ka lënda AI Basics në UMIB?" />
+    </div>
+
+    <div class="flex flex-wrap gap-2 mb-4">
+      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Sa ECTS ka lënda AI Basics në UMIB?">DataAgent</button>
+      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Bloom taxonomy për lënda AI Basics në UMIB">BloomAgent</button>
+      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Rubric për AI Basics në UMIB">RubricAgent</button>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button id="askBtn" class="bg-black text-white rounded-xl px-4 py-3 hover:opacity-90">Pyet</button>
+      <label class="text-sm flex items-center gap-2">
+        <input id="showRaw" type="checkbox" class="accent-black">
+        Shfaq “raw output”
+      </label>
+    </div>
+
+    <!-- Output -->
+    <section class="mt-6">
+      <div id="status" class="text-sm text-gray-500 mb-2"></div>
+
+      <div id="parsedCard" class="hidden bg-white border rounded-xl p-4">
+        <div class="flex flex-wrap gap-2 mb-3">
+          <span id="fwBadge" class="text-xs px-2 py-1 rounded-full bg-gray-100 border">AutoGen</span>
+          <span id="latencyBadge" class="text-xs px-2 py-1 rounded-full bg-gray-100 border">Latency: –</span>
+        </div>
+        <div class="mb-2">
+          <div class="text-xs text-gray-500 uppercase tracking-wide mb-1">Answer</div>
+          <div id="answerText" class="font-medium"></div>
+        </div>
+        <div class="mt-3">
+          <div class="text-xs text-gray-500 uppercase tracking-wide mb-1">Source</div>
+          <div id="sourceText" class="text-sm text-gray-700"></div>
+        </div>
+      </div>
+
+      <pre id="rawOut" class="hidden mt-4 bg-white border rounded-xl p-4 overflow-auto whitespace-pre-wrap min-h-[160px]"></pre>
+    </section>
+  </div>
+
+  <script>
+    const fwEl = document.getElementById('framework');
+    const qEl = document.getElementById('q');
+    const outRaw = document.getElementById('rawOut');
+    const statusEl = document.getElementById('status');
+    const askBtn = document.getElementById('askBtn');
+    const showRawEl = document.getElementById('showRaw');
+
+    const parsedCard = document.getElementById('parsedCard');
+    const fwBadge = document.getElementById('fwBadge');
+    const latencyBadge = document.getElementById('latencyBadge');
+    const answerText = document.getElementById('answerText');
+    const sourceText = document.getElementById('sourceText');
+
+    document.querySelectorAll('[data-sample]').forEach(b => {
+      b.addEventListener('click', () => { qEl.value = b.dataset.sample; });
+    });
+
+    showRawEl.addEventListener('change', () => {
+      outRaw.classList.toggle('hidden', !showRawEl.checked);
+    });
+
+    function parseRunOutput(raw) {
+      // Shembuj tipikë nga skriptet:
+      // "6 ECTS\nsource: /UMIB/.../IK101\n[AutoGen-like + self-critique x0] latency: 0.000s"
+      // "Bloom për: AI Basics\nHistogram: {...}\n[LangGraph-like] latency: 0.001s"
+      const lines = (raw || '').split(/\r?\n/).filter(Boolean);
+
+      // Gjej latency (rreshti që mbaron me "latency: Xs")
+      const latLine = lines.find(x => /latency:\s*\d+(\.\d+)?s/i.test(x));
+      const latency = latLine ? (latLine.match(/latency:\s*([0-9.]+)s/i) || [])[1] : '–';
+
+      // Gjej source
+      const srcLine = lines.find(x => x.toLowerCase().startsWith('source:'));
+      const source = srcLine ? srcLine.replace(/^source:\s*/i, '').trim() : '—';
+
+      // Answer = pjesa e parë e kuptueshme (deri në 'source' ose në latency)
+      let answer = '';
+      for (const ln of lines) {
+        if (/^source:/i.test(ln)) break;
+        if (/latency:/i.test(ln)) break;
+        if (!/^\[.*\] latency:/i.test(ln)) answer += (answer ? '\n' : '') + ln;
+      }
+      answer = answer.trim() || '(s’ka tekst përgjigjeje)';
+
+      return { answer, source, latency };
+    }
+
+    async function ask() {
+      const q = qEl.value.trim();
+      if (!q) { statusEl.textContent = "Shkruaj një pyetje…"; return; }
+
+      statusEl.textContent = "Duke ekzekutuar…";
+      parsedCard.classList.add('hidden');
+      outRaw.textContent = '';
+
+      try {
+        const url = `http://127.0.0.1:8000/ask?framework=${fwEl.value}&q=` + encodeURIComponent(q);
+        const r = await fetch(url);
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        const j = await r.json();
+
+        // Shfaq "raw" (opsionale)
+        outRaw.textContent = JSON.stringify(j, null, 2);
+
+        // Parse dhe shfaq kartën e formatuar
+        const parsed = parseRunOutput(j.output || '');
+        fwBadge.textContent = (j.framework || '—');
+        latencyBadge.textContent = `Latency: ${parsed.latency}`;
+        answerText.textContent = parsed.answer;
+        sourceText.textContent = parsed.source;
+
+        parsedCard.classList.remove('hidden');
+        statusEl.textContent = "OK";
+      } catch (e) {
+        statusEl.textContent = "Gabim: " + e.message;
+        parsedCard.classList.add('hidden');
+      }
+    }
+
+    askBtn.addEventListener('click', ask);
+    qEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "UMIB": {
+    "FIMK": {
+      "BSc Informatics": {
+        "semester_1": {
+          "courses": [
+            {
+              "code": "IK101",
+              "name": "AI Basics",
+              "ects": 6,
+              "language": "Albanian",
+              "learning_outcomes": [
+                "Të kuptojë parimet bazë të inteligjencës artificiale.",
+                "Të zbatojë algoritme të thjeshta të mësimit makinerik.",
+                "Të analizojë performancën e një modeli të thjeshtë.",
+                "Të vlerësojë kufizimet e metodave klasike."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "UP": {
+    "FIEK": {
+      "BSc Computer Science": {
+        "semester_1": {
+          "courses": [
+            {
+              "code": "CS101",
+              "name": "Introduction to Programming",
+              "ects": 6,
+              "language": "English",
+              "learning_outcomes": [
+                "Të kuptojë konceptet bazë të programimit.",
+                "Të zbatojë struktura kontrolli dhe funksione.",
+                "Të krijojë programe të thjeshta."
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

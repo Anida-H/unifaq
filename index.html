@@ -73,7 +73,7 @@
           <div class="p-3 border-b dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">Shembuj të pyetjeve</div>
           <div class="p-3 flex flex-wrap gap-2">
             <button class="example px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
-              Bloom taxonomy për lënda AI Basics në UMIB
+              Bloom taxonomy për lëndën AI Basics në UMIB
             </button>
             <button class="example px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
               Krahaso AI Basics me Introduction to Programming sipas krediteve dhe gjuhës së mësimit
@@ -114,11 +114,12 @@
     const darkToggle = document.getElementById("darkToggle");
     const activeFwEl = document.getElementById("activeFw");
 
-    const LS = {
-      endpoint: "unifaq-endpoint",
-      theme: "unifaq-theme",
-      history: "unifaq-history",
-    };
+    const LS = { endpoint: "unifaq-endpoint", theme: "unifaq-theme", history: "unifaq-history" };
+    const DEFAULT_EP = window.location.origin;
+
+    function isProdHost() {
+      return location.hostname.endsWith(".onrender.com");
+    }
 
     // Theme toggle
     function applyTheme(theme) {
@@ -133,19 +134,21 @@
       applyTheme(newTheme);
     });
 
-    // Endpoint default
-    endpointEl.value = localStorage.getItem(LS.endpoint) || "http://127.0.0.1:8000";
+    // Endpoint default logic
+    endpointEl.value = isProdHost() ? DEFAULT_EP : (localStorage.getItem(LS.endpoint) || "http://127.0.0.1:8000");
+    if (isProdHost()) {
+      endpointEl.disabled = true;
+      endpointEl.classList.add("opacity-60");
+    }
     endpointEl.addEventListener("change", () => {
-      localStorage.setItem(LS.endpoint, endpointEl.value.trim());
+      if (!isProdHost()) localStorage.setItem(LS.endpoint, endpointEl.value.trim());
     });
 
-    // History helpers
+    // History
     function loadHistory() {
       try { return JSON.parse(localStorage.getItem(LS.history) || "[]"); } catch { return []; }
     }
-    function saveHistory(h) {
-      localStorage.setItem(LS.history, JSON.stringify(h.slice(0, 50)));
-    }
+    function saveHistory(h) { localStorage.setItem(LS.history, JSON.stringify(h.slice(0, 50))); }
     function renderHistory() {
       const items = loadHistory();
       historyEl.innerHTML = items.map((i, idx) => `
@@ -177,7 +180,7 @@
       const q = qEl.value.trim();
       if (!q) return alert("Shkruaj një pyetje!");
       const fw = frameworkEl.value;
-      const ep = (endpointEl.value || "").replace(/\/+$/, "");
+      const ep = isProdHost() ? DEFAULT_EP : (endpointEl.value || "").replace(/\/+$/, "");
       const url = `${ep}/ask?framework=${encodeURIComponent(fw)}&q=${encodeURIComponent(q)}`;
       activeFwEl.textContent = fw;
       outputEl.textContent = "⏳ Duke u përpunuar...";

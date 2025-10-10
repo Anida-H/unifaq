@@ -1,7 +1,8 @@
 
 import os, subprocess, shlex
-from fastapi import FastAPI, Query, Response
+from fastapi import FastAPI, Query, Response 
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = {
@@ -32,3 +33,8 @@ def root(): return {"ok": True, "endpoints": ["/ask"]}
 
 @app.get("/favicon.ico")
 def favicon(): return Response(status_code=204)
+
+
+
+# Shërbe skedarët statikë direkt nga rrënja e projektit
+app.mount("/", StaticFiles(directory=".", html=True), name="static")

@@ -1,147 +1,218 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="sq">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>UniFAQ – Multi-Agent Demo</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UniFAQ KS – Multi-Agent Frontend</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <link rel="icon" href="data:;base64,iVBORw0KGgo=" />
 </head>
-<body class="bg-gray-50 text-gray-900">
-  <div class="max-w-3xl mx-auto p-6">
-    <header class="mb-6">
-      <h1 class="text-2xl font-bold">UniFAQ – Multi-Agent Demo</h1>
-      <p class="text-sm text-gray-600">Shkruaj pyetjen dhe zgjidh framework-un. Output-i formatohet si <em>Answer / Source / Latency</em>.</p>
-    </header>
 
-    <!-- Controls -->
-    <div class="grid gap-3 md:grid-cols-3 mb-3">
-      <select id="framework" class="border rounded-xl p-3 bg-white">
-        <option value="autogen" selected>AutoGen</option>
-        <option value="langgraph">LangGraph</option>
-        <option value="crewai">CrewAI</option>
-      </select>
-      <input id="q" class="border rounded-xl p-3 md:col-span-2 bg-white" placeholder="p.sh. Sa ECTS ka lënda AI Basics në UMIB?" />
+<body class="bg-gray-50 text-gray-900 dark:bg-gray-900 dark:text-gray-100 transition-colors duration-300">
+  <div class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-8">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight bg-gradient-to-r from-blue-600 via-purple-500 to-pink-500 bg-clip-text text-transparent">
+          UniFAQ KS
+        </h1>
+        <p class="text-sm text-gray-600 dark:text-gray-400">Asistenti universitar me agjentë AutoGen, LangGraph dhe CrewAI.</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="endpoint" type="text" placeholder="http://127.0.0.1:8000"
+               class="w-56 sm:w-72 border rounded-xl px-3 py-2 text-sm bg-white/80 dark:bg-gray-800/60 dark:border-gray-700"
+        />
+        <button id="darkToggle" class="px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800">🌙/☀️</button>
+      </div>
     </div>
 
-    <div class="flex flex-wrap gap-2 mb-4">
-      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Sa ECTS ka lënda AI Basics në UMIB?">DataAgent</button>
-      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Bloom taxonomy për lënda AI Basics në UMIB">BloomAgent</button>
-      <button class="px-3 py-2 rounded-lg bg-gray-200 hover:bg-gray-300" data-sample="Rubric për AI Basics në UMIB">RubricAgent</button>
-    </div>
-
-    <div class="flex items-center gap-3">
-      <button id="askBtn" class="bg-black text-white rounded-xl px-4 py-3 hover:opacity-90">Pyet</button>
-      <label class="text-sm flex items-center gap-2">
-        <input id="showRaw" type="checkbox" class="accent-black">
-        Shfaq “raw output”
-      </label>
-    </div>
-
-    <!-- Output -->
-    <section class="mt-6">
-      <div id="status" class="text-sm text-gray-500 mb-2"></div>
-
-      <div id="parsedCard" class="hidden bg-white border rounded-xl p-4">
-        <div class="flex flex-wrap gap-2 mb-3">
-          <span id="fwBadge" class="text-xs px-2 py-1 rounded-full bg-gray-100 border">AutoGen</span>
-          <span id="latencyBadge" class="text-xs px-2 py-1 rounded-full bg-gray-100 border">Latency: –</span>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <!-- Left column -->
+      <div class="lg:col-span-2 space-y-4">
+        <!-- Framework dropdown -->
+        <div class="flex items-center gap-3">
+          <label for="framework" class="text-sm text-gray-700 dark:text-gray-300">Zgjidh kornizën:</label>
+          <select id="framework" class="border rounded-xl px-3 py-2 bg-white/70 dark:bg-gray-800/70 dark:border-gray-700">
+            <option value="autogen">AutoGen</option>
+            <option value="langgraph">LangGraph</option>
+            <option value="crewai">CrewAI</option>
+          </select>
         </div>
-        <div class="mb-2">
-          <div class="text-xs text-gray-500 uppercase tracking-wide mb-1">Answer</div>
-          <div id="answerText" class="font-medium"></div>
+
+        <!-- Query box -->
+        <div class="rounded-2xl border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm">
+          <div class="p-3 border-b dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">
+            Shkruaj pyetjen
+          </div>
+          <textarea id="q" rows="6" class="w-full p-4 rounded-b-2xl bg-transparent outline-none resize-y"
+                    placeholder="P.sh.: Cilat janë lëndët në Bachelor Informatikë në UMIB?"></textarea>
         </div>
-        <div class="mt-3">
-          <div class="text-xs text-gray-500 uppercase tracking-wide mb-1">Source</div>
-          <div id="sourceText" class="text-sm text-gray-700"></div>
+
+        <!-- Action buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="askBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-700 transition">Ekzekuto</button>
+          <button id="clearBtn" class="px-4 py-2 rounded-xl border hover:bg-gray-100 dark:hover:bg-gray-800 dark:border-gray-700">Pastro</button>
+          <button id="copyBtn" class="px-4 py-2 rounded-xl border hover:bg-gray-100 dark:hover:bg-gray-800 dark:border-gray-700">Kopjo</button>
+          <span id="status" class="text-sm text-gray-600 dark:text-gray-400 ml-auto"></span>
+        </div>
+
+        <!-- Output -->
+        <div class="rounded-2xl border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm min-h-[200px]">
+          <div class="p-3 border-b dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400 flex justify-between items-center">
+            <span>Përgjigjja</span>
+            <span id="activeFw" class="text-xs px-2 py-1 rounded-lg bg-gray-100 dark:bg-gray-700"></span>
+          </div>
+          <pre id="output" class="p-4 whitespace-pre-wrap text-sm text-gray-800 dark:text-gray-200">Rezultati do të shfaqet këtu...</pre>
+        </div>
+
+        <!-- Example questions -->
+        <div class="rounded-2xl border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm">
+          <div class="p-3 border-b dark:border-gray-700 text-sm text-gray-600 dark:text-gray-400">Shembuj të pyetjeve</div>
+          <div class="p-3 flex flex-wrap gap-2">
+            <button class="example px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
+              Bloom taxonomy për lënda AI Basics në UMIB
+            </button>
+            <button class="example px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
+              Krahaso AI Basics me Introduction to Programming sipas krediteve dhe gjuhës së mësimit
+            </button>
+            <button class="example px-3 py-2 rounded-xl border text-sm dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
+              Sa ECTS ka lënda AI Basics në UMIB
+            </button>
+          </div>
         </div>
       </div>
 
-      <pre id="rawOut" class="hidden mt-4 bg-white border rounded-xl p-4 overflow-auto whitespace-pre-wrap min-h-[160px]"></pre>
-    </section>
+      <!-- Right column: History -->
+      <div class="lg:col-span-1">
+        <div class="rounded-2xl border bg-white dark:bg-gray-800 dark:border-gray-700 shadow-sm sticky top-4">
+          <div class="p-3 border-b dark:border-gray-700 flex justify-between items-center">
+            <span class="text-sm text-gray-600 dark:text-gray-400">Historiku</span>
+            <button id="clearHistory" class="text-xs px-2 py-1 rounded-lg border dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-700">
+              Fshij
+            </button>
+          </div>
+          <div id="history" class="max-h-[60vh] overflow-y-auto divide-y dark:divide-gray-700"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
-    const fwEl = document.getElementById('framework');
-    const qEl = document.getElementById('q');
-    const outRaw = document.getElementById('rawOut');
-    const statusEl = document.getElementById('status');
-    const askBtn = document.getElementById('askBtn');
-    const showRawEl = document.getElementById('showRaw');
+    const endpointEl = document.getElementById("endpoint");
+    const frameworkEl = document.getElementById("framework");
+    const qEl = document.getElementById("q");
+    const outputEl = document.getElementById("output");
+    const askBtn = document.getElementById("askBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const statusEl = document.getElementById("status");
+    const historyEl = document.getElementById("history");
+    const clearHistoryBtn = document.getElementById("clearHistory");
+    const darkToggle = document.getElementById("darkToggle");
+    const activeFwEl = document.getElementById("activeFw");
 
-    const parsedCard = document.getElementById('parsedCard');
-    const fwBadge = document.getElementById('fwBadge');
-    const latencyBadge = document.getElementById('latencyBadge');
-    const answerText = document.getElementById('answerText');
-    const sourceText = document.getElementById('sourceText');
+    const LS = {
+      endpoint: "unifaq-endpoint",
+      theme: "unifaq-theme",
+      history: "unifaq-history",
+    };
 
-    document.querySelectorAll('[data-sample]').forEach(b => {
-      b.addEventListener('click', () => { qEl.value = b.dataset.sample; });
-    });
-
-    showRawEl.addEventListener('change', () => {
-      outRaw.classList.toggle('hidden', !showRawEl.checked);
-    });
-
-    function parseRunOutput(raw) {
-      // Shembuj tipikë nga skriptet:
-      // "6 ECTS\nsource: /UMIB/.../IK101\n[AutoGen-like + self-critique x0] latency: 0.000s"
-      // "Bloom për: AI Basics\nHistogram: {...}\n[LangGraph-like] latency: 0.001s"
-      const lines = (raw || '').split(/\r?\n/).filter(Boolean);
-
-      // Gjej latency (rreshti që mbaron me "latency: Xs")
-      const latLine = lines.find(x => /latency:\s*\d+(\.\d+)?s/i.test(x));
-      const latency = latLine ? (latLine.match(/latency:\s*([0-9.]+)s/i) || [])[1] : '–';
-
-      // Gjej source
-      const srcLine = lines.find(x => x.toLowerCase().startsWith('source:'));
-      const source = srcLine ? srcLine.replace(/^source:\s*/i, '').trim() : '—';
-
-      // Answer = pjesa e parë e kuptueshme (deri në 'source' ose në latency)
-      let answer = '';
-      for (const ln of lines) {
-        if (/^source:/i.test(ln)) break;
-        if (/latency:/i.test(ln)) break;
-        if (!/^\[.*\] latency:/i.test(ln)) answer += (answer ? '\n' : '') + ln;
-      }
-      answer = answer.trim() || '(s’ka tekst përgjigjeje)';
-
-      return { answer, source, latency };
+    // Theme toggle
+    function applyTheme(theme) {
+      if (theme === "dark") document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+      localStorage.setItem(LS.theme, theme);
     }
+    const savedTheme = localStorage.getItem(LS.theme) || "light";
+    applyTheme(savedTheme);
+    darkToggle.addEventListener("click", () => {
+      const newTheme = document.documentElement.classList.contains("dark") ? "light" : "dark";
+      applyTheme(newTheme);
+    });
 
+    // Endpoint default
+    endpointEl.value = localStorage.getItem(LS.endpoint) || "http://127.0.0.1:8000";
+    endpointEl.addEventListener("change", () => {
+      localStorage.setItem(LS.endpoint, endpointEl.value.trim());
+    });
+
+    // History helpers
+    function loadHistory() {
+      try { return JSON.parse(localStorage.getItem(LS.history) || "[]"); } catch { return []; }
+    }
+    function saveHistory(h) {
+      localStorage.setItem(LS.history, JSON.stringify(h.slice(0, 50)));
+    }
+    function renderHistory() {
+      const items = loadHistory();
+      historyEl.innerHTML = items.map((i, idx) => `
+        <div class="p-3 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer" data-idx="${idx}">
+          <div class="text-xs text-gray-500">${new Date(i.t).toLocaleString()}</div>
+          <div class="font-medium text-sm">${i.framework}</div>
+          <div class="text-sm truncate text-gray-700 dark:text-gray-300">${i.q}</div>
+        </div>`).join("");
+      historyEl.querySelectorAll("[data-idx]").forEach(el =>
+        el.addEventListener("click", () => {
+          const item = loadHistory()[parseInt(el.dataset.idx)];
+          if (!item) return;
+          qEl.value = item.q;
+          frameworkEl.value = item.framework;
+          outputEl.textContent = item.output;
+        })
+      );
+    }
+    clearHistoryBtn.addEventListener("click", () => { saveHistory([]); renderHistory(); });
+    renderHistory();
+
+    // Example fillers
+    document.querySelectorAll(".example").forEach(btn => btn.addEventListener("click", () => {
+      qEl.value = btn.textContent.trim();
+    }));
+
+    // Ask logic
     async function ask() {
       const q = qEl.value.trim();
-      if (!q) { statusEl.textContent = "Shkruaj një pyetje…"; return; }
-
-      statusEl.textContent = "Duke ekzekutuar…";
-      parsedCard.classList.add('hidden');
-      outRaw.textContent = '';
-
+      if (!q) return alert("Shkruaj një pyetje!");
+      const fw = frameworkEl.value;
+      const ep = (endpointEl.value || "").replace(/\/+$/, "");
+      const url = `${ep}/ask?framework=${encodeURIComponent(fw)}&q=${encodeURIComponent(q)}`;
+      activeFwEl.textContent = fw;
+      outputEl.textContent = "⏳ Duke u përpunuar...";
+      statusEl.textContent = "Duke ekzekutuar...";
       try {
-        const url = `http://127.0.0.1:8000/ask?framework=${fwEl.value}&q=` + encodeURIComponent(q);
-        const r = await fetch(url);
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        const j = await r.json();
-
-        // Shfaq "raw" (opsionale)
-        outRaw.textContent = JSON.stringify(j, null, 2);
-
-        // Parse dhe shfaq kartën e formatuar
-        const parsed = parseRunOutput(j.output || '');
-        fwBadge.textContent = (j.framework || '—');
-        latencyBadge.textContent = `Latency: ${parsed.latency}`;
-        answerText.textContent = parsed.answer;
-        sourceText.textContent = parsed.source;
-
-        parsedCard.classList.remove('hidden');
-        statusEl.textContent = "OK";
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
+        const data = await res.json();
+        const out = data.output || data.answer || JSON.stringify(data, null, 2);
+        outputEl.textContent = out;
+        statusEl.textContent = "Gati.";
+        const items = loadHistory();
+        items.unshift({ t: Date.now(), q, framework: fw, output: out });
+        saveHistory(items);
+        renderHistory();
       } catch (e) {
-        statusEl.textContent = "Gabim: " + e.message;
-        parsedCard.classList.add('hidden');
+        outputEl.textContent = "[Gabim] " + e.message;
+        statusEl.textContent = "Gabim!";
       }
     }
 
-    askBtn.addEventListener('click', ask);
-    qEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') ask(); });
+    askBtn.addEventListener("click", ask);
+    qEl.addEventListener("keydown", e => {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask();
+    });
+    clearBtn.addEventListener("click", () => {
+      qEl.value = "";
+      outputEl.textContent = "Rezultati do të shfaqet këtu...";
+      statusEl.textContent = "";
+    });
+    copyBtn.addEventListener("click", async () => {
+      await navigator.clipboard.writeText(outputEl.textContent || "");
+      statusEl.textContent = "Kopjuar!";
+      setTimeout(() => statusEl.textContent = "", 1500);
+    });
   </script>
 </body>
 </html>

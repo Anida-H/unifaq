@@ -1,2 +1,28 @@
+# --- Bazat e FastAPI & serverit ---
 fastapi
 uvicorn[standard]
+
+# --- Agjentët dhe frameworkët e përdorur ---
+autogen
+crewai
+langgraph
+
+# --- AI & komunikimi me modele ---
+openai
+tiktoken
+
+# --- Ndihmës për tekst, pyetje dhe përpunim ---
+regex
+rapidfuzz
+numpy
+
+# --- Për lexime e parsime JSON/HTML ---
+beautifulsoup4
+requests
+
+# --- Logjika ndihmëse për sistemin ---
+pydantic
+typing_extensions
+
+# --- Për mjedisin (opsional) ---
+python-dotenv
